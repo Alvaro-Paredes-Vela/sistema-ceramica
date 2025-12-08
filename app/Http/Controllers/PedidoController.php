@@ -56,6 +56,15 @@ class PedidoController extends Controller
 
         $producto = Producto::findOrFail($request->id_producto);
 
+        $inventario = $producto->inventario;
+        $stockDisponible = $inventario?->stock_actual ?? 0;
+
+        // REDIRECCIÓN CORRECTA A LA LISTA DE PRODUCTOS
+        if ($stockDisponible < $request->cajas) {
+            return redirect()->route('catalogo')
+                ->with('error', "Lo sentimos, no hay suficiente stock. Solo quedan {$stockDisponible} caja(s) de «{$producto->nombre}».");
+        }
+
         $qrFijo = 'img/qr-banca-movil.jpeg';
 
         $pedido = Pedido::create([

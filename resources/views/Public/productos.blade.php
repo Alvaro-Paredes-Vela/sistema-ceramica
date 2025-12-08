@@ -279,6 +279,20 @@
 
     <main class="py-5">
         <div class="container">
+            <!-- AQUÍ VAN LOS MENSAJES (dorado y negro, perfecto con tu estilo) -->
+            @if (session('success'))
+                <div class="alert alert-success border border-warning text-white bg-success bg-opacity-90 shadow-lg mb-4 rounded-4"
+                    role="alert">
+                    <i class="bi bi-check-circle-fill me-2"></i> {{ session('success') }}
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="alert alert-danger border border-warning text-white bg-danger bg-opacity-90 shadow-lg mb-4 rounded-4"
+                    role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ session('error') }}
+                </div>
+            @endif
             <h2
                 class="text-center display-4 fw-bold titulo-negro mb-5 d-flex align-items-center justify-content-center gap-3">
                 <i class="bi bi-box-seam-fill" style="font-size: 2.5rem; color: #000;"></i>

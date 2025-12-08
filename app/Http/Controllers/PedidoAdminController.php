@@ -9,13 +9,21 @@ use Illuminate\Support\Facades\Storage;
 
 class PedidoAdminController extends Controller
 {
+    private function verificarAcceso()
+    {
+        if (!session('empleado_id')) {
+            abort(403, 'Debes iniciar sesión');
+        }
+        // Ambos cargos pueden ver y gestionar pedidos → no bloqueamos nada aquí
+    }
+
     public function pendientes()
     {
-        $this->checkAuth();
+        $this->verificarAcceso();
+
         $pedidos = Pedido::where('estado', 'Pendiente')
             ->whereNotNull('comprobante_image')
             ->with(['cliente', 'detalles.producto'])
-            ->addSelect(['pedidos.*']) // Forza que traiga todos los campos
             ->latest()
             ->get();
 
@@ -24,7 +32,8 @@ class PedidoAdminController extends Controller
 
     public function aprobados()
     {
-        $this->checkAuth();
+        $this->verificarAcceso();
+
         $pedidos = Pedido::where('estado', 'Aprobado')
             ->with('cliente', 'detalles.producto', 'empleado')
             ->latest()
@@ -35,7 +44,8 @@ class PedidoAdminController extends Controller
 
     public function rechazados()
     {
-        $this->checkAuth();
+        $this->verificarAcceso();
+
         $pedidos = Pedido::where('estado', 'Rechazado')
             ->with('cliente', 'detalles.producto', 'empleado')
             ->latest()
@@ -46,7 +56,8 @@ class PedidoAdminController extends Controller
 
     public function aprobar($id)
     {
-        $this->checkAuth();
+        $this->verificarAcceso();
+
         $pedido = Pedido::with('detalles')->findOrFail($id);
 
         foreach ($pedido->detalles as $detalle) {
@@ -68,31 +79,24 @@ class PedidoAdminController extends Controller
 
     public function rechazar(Request $request, $id)
     {
-        $this->checkAuth();
+        $this->verificarAcceso();
+
         $request->validate(['motivo_rechazo' => 'required|string|max:500']);
 
         $pedido = Pedido::findOrFail($id);
-        // AQUÍ ESTÁ LA CLAVE: BORRAMOS EL COMPROBANTE ANTERIOR
+
         if ($pedido->comprobante_image) {
-            // Borra físicamente el archivo del servidor
             Storage::disk('public')->delete($pedido->comprobante_image);
-            // Y ponemos null en la base de datos
             $pedido->comprobante_image = null;
+            $pedido->save();
         }
-        Pedido::findOrFail($id)->update([
+
+        $pedido->update([
             'estado'         => 'Rechazado',
             'motivo_rechazo' => $request->motivo_rechazo,
             'id_empleado'    => session('empleado_id'),
-            'fecha_aprobacion' => null
         ]);
 
         return back()->with('success', 'Pedido rechazado correctamente');
-    }
-
-    private function checkAuth()
-    {
-        if (!session('empleado_id')) {
-            abort(403, 'Acceso no autorizado');
-        }
     }
 }

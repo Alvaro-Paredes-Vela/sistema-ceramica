@@ -12,11 +12,18 @@ use Illuminate\Http\Request;
 
 class ProductoAdminController extends Controller
 {
-    // 1. Mostrar lista de productos
+    // Función privada para verificar si es Gerente
+    private function soloGerente()
+    {
+        if (session('cargo') !== 'Gerente') {
+            abort(403, 'Acceso denegado: Solo el Gerente puede realizar esta acción.');
+        }
+    }
+
     public function index()
     {
         if (!session('empleado_id')) {
-            return redirect()->route('login');
+            return redirect()->route('admin.login');
         }
 
         $productos = Producto::with(['categoria', 'tipoCeramica', 'medida', 'inventario'])
@@ -26,24 +33,20 @@ class ProductoAdminController extends Controller
         return view('admin.productos.index', compact('productos'));
     }
 
-    // 2. Formulario para crear nuevo producto
     public function create()
     {
-        if (!session('empleado_id')) {
-            return redirect()->route('login');
-        }
+        $this->soloGerente(); // Solo Gerente
 
         $categorias = Categoria::orderBy('nombre_cat')->get();
         $tipos      = TipoCeramica::orderBy('nombre')->get();
-        $medidas    = Medida::orderBy('ancho_cm')->get(); // ← ya no necesitas "formato"
+        $medidas    = Medida::orderBy('ancho_cm')->get();
 
         return view('admin.productos.create', compact('categorias', 'tipos', 'medidas'));
     }
 
-    // 3. Guardar nuevo producto
     public function store(Request $request)
     {
-        if (!session('empleado_id')) abort(403);
+        $this->soloGerente(); // Solo Gerente
 
         $request->validate([
             'nombre'           => 'required|string|max:200',
@@ -55,12 +58,10 @@ class ProductoAdminController extends Controller
             'id_medida'        => 'required|exists:medidas,id_medida',
         ]);
 
-        // Guardar imagen en public/img/productos
         $imagen = $request->file('imagen');
         $nombreImagen = time() . '_' . $imagen->getClientOriginalName();
         $imagen->move(public_path('img/productos'), $nombreImagen);
 
-        // Crear producto
         $producto = Producto::create([
             'nombre'           => $request->nombre,
             'precio_caja'      => $request->precio_caja,
@@ -72,7 +73,6 @@ class ProductoAdminController extends Controller
             'id_medida'        => $request->id_medida,
         ]);
 
-        // Crear registro en inventario (stock 0 por defecto)
         Inventario::create([
             'id_producto'     => $producto->id_producto,
             'stock_actual'    => 0,
@@ -81,15 +81,12 @@ class ProductoAdminController extends Controller
         ]);
 
         return redirect()->route('admin.productos.index')
-            ->with('success', '¡Producto registrado correctamente!');
+            ->with('success', 'Producto creado correctamente');
     }
 
-    // 4. Formulario editar
     public function edit($id)
     {
-        if (!session('empleado_id')) {
-            return redirect()->route('login');
-        }
+        $this->soloGerente(); // Solo Gerente
 
         $producto = Producto::findOrFail($id);
         $categorias = Categoria::all();
@@ -99,10 +96,9 @@ class ProductoAdminController extends Controller
         return view('admin.productos.edit', compact('producto', 'categorias', 'tipos', 'medidas'));
     }
 
-    // 5. Actualizar producto
     public function update(Request $request, $id)
     {
-        if (!session('empleado_id')) abort(403);
+        $this->soloGerente(); // Solo Gerente
 
         $producto = Producto::findOrFail($id);
 
@@ -128,11 +124,9 @@ class ProductoAdminController extends Controller
         ]);
 
         if ($request->hasFile('imagen')) {
-            // Borrar imagen vieja si existe
             if ($producto->imagen && file_exists(public_path($producto->imagen))) {
                 unlink(public_path($producto->imagen));
             }
-
             $imagen = $request->file('imagen');
             $nombreImagen = time() . '_' . $imagen->getClientOriginalName();
             $imagen->move(public_path('img/productos'), $nombreImagen);
@@ -145,10 +139,9 @@ class ProductoAdminController extends Controller
             ->with('success', 'Producto actualizado');
     }
 
-    // INGRESAR STOCK DESDE EL LISTADO
     public function ingresarStock(Request $request)
     {
-        if (!session('empleado_id')) abort(403);
+        $this->soloGerente(); // Solo Gerente puede ingresar stock
 
         $request->validate([
             'id_producto' => 'required|exists:productos,id_producto',
@@ -160,6 +153,6 @@ class ProductoAdminController extends Controller
         $inventario->stock_actual += $request->cantidad;
         $inventario->save();
 
-        return back()->with('success', "¡Stock actualizado! +{$request->cantidad} cajas (de {$anterior} → {$inventario->stock_actual})");
+        return back()->with('success', "Stock actualizado: +{$request->cantidad} cajas (antes: {$anterior})");
     }
 }

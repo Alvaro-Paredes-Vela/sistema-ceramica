@@ -340,8 +340,21 @@
                     </div>
                     <div class="mb-2">
                         <label for="cargo" class="form-label">Cargo</label>
-                        <input type="text" class="form-control" id="cargo" name="cargo"
-                            placeholder="Ingrese su cargo" value="{{ old('cargo') }}" required>
+                        <select class="form-control bg-dark text-white border-warning" id="cargo" name="cargo"
+                            style="height: 2.5rem; border-radius: 8px;" required>
+                            <option value="" disabled {{ old('cargo') ? '' : 'selected' }} class="bg-dark">
+                                Seleccione un cargo
+                            </option>
+                            <option value="Gerente" {{ old('cargo') == 'Gerente' ? 'selected' : '' }}
+                                class="bg-dark text-warning fw-bold">
+                                Gerente
+                            </option>
+                            <option value="Encargado de Ventas"
+                                {{ old('cargo') == 'Encargado de Ventas' ? 'selected' : '' }}
+                                class="bg-dark text-warning fw-bold">
+                                Encargado de Ventas
+                            </option>
+                        </select>
                         @if ($errors->has('cargo'))
                             <div class="error-message">{{ $errors->first('cargo') }}</div>
                         @endif
