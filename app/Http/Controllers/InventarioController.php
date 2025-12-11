@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
+use App\Models\Inventario;
 
 class InventarioController extends Controller
 {
@@ -29,9 +30,8 @@ class InventarioController extends Controller
 
         $totalAnual = array_sum($ventas);
         $mesActual = $ventas[now()->month - 1] ?? 0;
-        $crecimiento = (now()->month > 1 && ($ventas[now()->month - 2] ?? 0) > 0)
-            ? round((($mesActual / $ventas[now()->month - 2]) - 1) * 100, 1)
-            : 0;
+        $mesAnterior = now()->month > 1 ? ($ventas[now()->month - 2] ?? 0) : 0;
+        $crecimiento = $mesAnterior > 0 ? round((($mesActual - $mesAnterior) / $mesAnterior) * 100, 1) : 0;
 
         return view('admin.reportes.ventas-mes', compact(
             'meses',
@@ -42,7 +42,7 @@ class InventarioController extends Controller
         ));
     }
 
-    // 2. Top 10 Productos Más Vendidos → SIN RELACIONES
+    // 2. Top 10 Productos Más Vendidos
     public function topProductos()
     {
         $productos = DB::table('detalle_pedidos as d')
@@ -50,7 +50,8 @@ class InventarioController extends Controller
             ->join('productos as pr', 'd.id_producto', '=', 'pr.id_producto')
             ->where('p.estado', 'Aprobado')
             ->select(
-                'pr.nombre as Nombre',
+                'pr.id_producto',
+                'pr.nombre',
                 DB::raw('SUM(d.cantidad_cajas) as total_cajas'),
                 DB::raw('SUM(d.cantidad_cajas * d.precio_caja) as total_bs')
             )
@@ -62,7 +63,7 @@ class InventarioController extends Controller
         return view('admin.reportes.top-productos', compact('productos'));
     }
 
-    // 3. Estado de Pedidos → SIN RELACIONES
+    // 3. Estado de Pedidos
     public function pedidosEstado()
     {
         $pendientes = DB::table('pedidos')->where('estado', 'Pendiente')->count();
@@ -78,19 +79,12 @@ class InventarioController extends Controller
         ));
     }
 
-    // 4. Stock Crítico → SIN RELACIONES (100% con DB::table)
+    // 4. Stock Crítico - CORREGIDO 100%
     public function stockBajo()
     {
-        $productos = DB::table('productos as pr')
-            ->join('inventarios as i', 'pr.id_producto', '=', 'i.id_producto')
-            ->whereRaw('i.stock_actual <= i.stock_minimo')
-            ->select(
-                'pr.id_producto',
-                'pr.nombre as Nombre',
-                'i.stock_actual',
-                'i.stock_minimo'
-            )
-            ->orderBy('i.stock_actual')
+        $productos = Inventario::with(['producto.medida', 'producto.categoria'])
+            ->whereRaw('stock_actual <= stock_minimo')
+            ->orderBy('stock_actual')
             ->get();
 
         return view('admin.reportes.stock-bajo', compact('productos'));

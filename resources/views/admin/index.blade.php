@@ -4,11 +4,25 @@
 @section('title', 'Dashboard - Tu Hogar Cerámica')
 
 @section('content_header')
-    <div class="text-center text-md-left">
-        <h1 class="m-0 text-warning fw-bold">
-            Bienvenido/a, {{ $empleado->Nombre }}
-        </h1>
-        <small class="text-muted">Hoy es {{ now()->format('l d \d\e F \d\e Y') }}</small>
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="text-center text-md-left">
+            <h1 class="m-0 text-warning fw-bold">
+                Bienvenido/a, {{ $empleado->nombre }}
+            </h1>
+            <small class="text-muted">Hoy es {{ now()->format('l d \d\e F \d\e Y') }}</small>
+        </div>
+
+        {{-- BOTÓN CERRAR SESIÓN (estilo dorado, elegante y visible) --}}
+        <div>
+            <form action="{{ route('admin.logout') }}" method="POST" class="d-inline">
+                @csrf
+                <button type="submit" class="btn btn-outline-warning btn-lg shadow-lg px-4"
+                    onclick="return confirm('¿Estás seguro de cerrar sesión?')">
+                    <i class="fas fa-sign-out-alt mr-2"></i>
+                    Cerrar Sesión
+                </button>
+            </form>
+        </div>
     </div>
 @stop
 
@@ -53,7 +67,6 @@
                                         )
                                         : 'Fecha no registrada';
                                 @endphp
-
                                 En la empresa desde el <strong class="text-gold">{{ $fechaIngreso }}</strong>
                             </p>
 
@@ -127,6 +140,14 @@
 
         .info-box-icon {
             font-size: 2.5rem;
+        }
+
+        /* Hace que el botón de cerrar sesión se vea perfecto en móviles */
+        @media (max-width: 576px) {
+            .btn-outline-warning {
+                font-size: 0.9rem;
+                padding: 0.5rem 1rem;
+            }
         }
     </style>
 @stop

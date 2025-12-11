@@ -14,7 +14,7 @@ class ProductoController extends Controller
     {
         $productos = Producto::with(['medida', 'categoria', 'tipoCeramica'])
             ->where('activo', true)
-            ->paginate(12);
+            ->get(); //->paginate(12);
 
         return view('public.productos', compact('productos'));
     }

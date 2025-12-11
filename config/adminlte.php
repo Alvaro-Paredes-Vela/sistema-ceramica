@@ -337,6 +337,8 @@ return [
             'badge_class' => 'bg-warning text-dark fw-bold small',
         ],
 
+        //reclamos
+
         // reportes
         [
             'text'    => 'Reportes y Estadísticas',
@@ -395,6 +397,29 @@ return [
                     'icon'  => 'fas fa-fw fa-ruler-combined text-purple',
 
                     // 'badge_class' => 'bg-purple text-white',
+                ],
+            ],
+        ],
+
+        // GESTIÓN DE USUARIOS - NUEVO!
+        [
+            'text'    => 'Gestión de Usuarios',
+            'icon'    => 'fas fa-users-cog text-gold',
+            'submenu' => [
+                // Solo Gerente ve "Empleados"
+                [
+                    'text'   => 'Empleados',
+                    'icon'   => 'fas fa-user-tie text-primary',
+                    'url'    => '/admin/empleadoss',
+                    //'can'    => session('cargo') === 'Gerente',
+                    //'active' => ['admin/empleados*'],
+                ],
+                // Ambos ven "Clientes"
+                [
+                    'text'   => 'Clientes',
+                    'icon'   => 'fas fa-users text-info',
+                    'url'    => '/admin/clientes',
+                    //'active' => ['admin/clientes*'],
                 ],
             ],
         ],

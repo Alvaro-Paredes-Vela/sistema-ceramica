@@ -18,7 +18,7 @@ class EmpleadoController extends Controller
         return view('admin.auth.login');
     }
 
-    // Procesar login
+    // PROCESAR LOGIN - AQUÍ ESTÁ EL CAMBIO CLAVE
     public function login(Request $request)
     {
         $request->validate([
@@ -30,20 +30,23 @@ class EmpleadoController extends Controller
 
         if ($empleado && Hash::check($request->password, $empleado->password)) {
 
-            // GUARDAR EL EMPLEADO COMPLETO EN SESIÓN
-            session(['empleado' => $empleado]);
+            // CORREGIMOS EL CARGO PARA QUE SEA EXACTAMENTE "Gerente" o "Encargado de Ventas"
+            $cargo = trim($empleado->cargo);
+            $cargoFinal = (strtolower($cargo) === 'gerente') ? 'Gerente' : 'Encargado de Ventas';
 
-            // OPCIONAL: también podés guardar datos rápidos si querés
-            Session::put('empleado_id', $empleado->id);
-            Session::put('empleado_nombre', $empleado->nombre);
+            // GUARDAMOS TODO LO NECESARIO
+            session([
+                'empleado'       => $empleado,
+                'empleado_id'    => $empleado->id,
+                'empleado_nombre' => $empleado->nombre,
+                'cargo'          => $cargoFinal,  // ← ESTE ES EL QUE USAN TUS OTROS CONTROLADORES
+            ]);
 
-            // REGENERAR SESIÓN (seguridad + evita que se pierda)
             $request->session()->regenerate();
 
             return redirect()->route('admin.dashboard');
         }
 
-        // SI FALLA → NO GUARDES NADA EN SESIÓN
         return back()->withErrors([
             'login' => 'El login o la contraseña no coinciden.',
         ])->onlyInput('login');
@@ -90,11 +93,9 @@ class EmpleadoController extends Controller
         return redirect()->route('admin.login');
     }
 
-    // Listar empleados
-    // DashboardController.php
+    // Dashboard
     public function index()
     {
-        // Si no hay empleado en sesión → al login
         if (!session('empleado')) {
             return redirect()->route('login')->with('error', 'Iniciá sesión para continuar');
         }
@@ -116,7 +117,6 @@ class EmpleadoController extends Controller
         if (!Session::has('empleado_id')) {
             return redirect()->route('admin.login');
         }
-
         return view('admin.create');
     }
 
@@ -162,7 +162,6 @@ class EmpleadoController extends Controller
         if (!Session::has('empleado_id')) {
             return redirect()->route('admin.login');
         }
-
         $empleado = Empleado::findOrFail($id);
         return view('admin.show', compact('empleado'));
     }
@@ -173,9 +172,8 @@ class EmpleadoController extends Controller
         if (!Session::has('empleado_id')) {
             return redirect()->route('admin.login');
         }
-
         $empleado = Empleado::findOrFail($id);
-        return view('admin.edit', compact('empleado'));
+        return view('admin.empleados.edit', compact('empleado'));
     }
 
     // Actualizar empleado
@@ -226,36 +224,30 @@ class EmpleadoController extends Controller
         if (!Session::has('empleado_id')) {
             return redirect()->route('admin.login');
         }
-
         $empleado = Empleado::findOrFail($id);
         $empleado->delete();
-
         return redirect()->route('admin.index')->with('success', 'Empleado eliminado correctamente.');
     }
 
-    // Listar clientes (para empleados)
+    // Listar clientes
     public function indexClientes()
     {
         if (!Session::has('empleado_id')) {
             return redirect()->route('admin.login');
         }
-
         $clientes = Cliente::all();
         return view('admin.clientes.index', compact('clientes'));
     }
 
-    /* ========================================================================================================*/
-    // Mostrar formulario de creación de cliente
+    // Crear cliente
     public function createCliente()
     {
         if (!Session::has('empleado_id')) {
             return redirect()->route('admin.login');
         }
-
         return view('admin.clientes.create');
     }
 
-    // Guardar nuevo cliente
     public function storeCliente(Request $request)
     {
         if (!Session::has('empleado_id')) {
@@ -283,29 +275,24 @@ class EmpleadoController extends Controller
         return redirect()->route('admin.clientes.index')->with('success', 'Cliente creado correctamente.');
     }
 
-    // Mostrar detalles de un cliente
     public function showCliente($id)
     {
         if (!Session::has('empleado_id')) {
             return redirect()->route('admin.login');
         }
-
         $cliente = Cliente::findOrFail($id);
         return view('admin.clientes.show', compact('cliente'));
     }
 
-    // Mostrar formulario de edición de cliente
     public function editCliente($id)
     {
         if (!Session::has('empleado_id')) {
             return redirect()->route('admin.login');
         }
-
         $cliente = Cliente::findOrFail($id);
         return view('admin.clientes.edit', compact('cliente'));
     }
 
-    // Actualizar cliente
     public function updateCliente(Request $request, $id)
     {
         if (!Session::has('empleado_id')) {
@@ -334,23 +321,44 @@ class EmpleadoController extends Controller
         return redirect()->route('admin.clientes.index')->with('success', 'Cliente actualizado correctamente.');
     }
 
-    // Eliminar cliente
     public function destroyCliente($id)
     {
         if (!Session::has('empleado_id')) {
             return redirect()->route('admin.login');
         }
-
         $cliente = Cliente::findOrFail($id);
         $cliente->delete();
-
         return redirect()->route('admin.clientes.index')->with('success', 'Cliente eliminado correctamente.');
     }
 
-    // Cerrar sesión
+    // CERRAR SESIÓN - AHORA SÍ LIMPIA TODO
     public function logout(Request $request)
     {
-        Session::forget(['empleado_id', 'empleado_nombre']);
+        $request->session()->flush(); // ← Borra todo: empleado, cargo, id, etc.
         return redirect()->route('admin.login');
+    }
+
+    // LISTA COMPLETA DE EMPLEADOS (solo Gerente)
+    public function indexEmpleadosList()
+    {
+        if (session('cargo') !== 'Gerente') {
+            abort(403, 'Solo el Gerente puede ver la lista de empleados.');
+        }
+
+        $empleados = Empleado::orderBy('nombre')->paginate(10);
+
+        return view('admin.empleados.lista', compact('empleados'));
+    }
+
+    // LISTA COMPLETA DE CLIENTES (Gerente y Encargado de Ventas)
+    public function indexClientesList()
+    {
+        if (!session('empleado_id')) {
+            return redirect()->route('admin.login');
+        }
+
+        $clientes = Cliente::orderBy('nombre')->paginate(15);
+
+        return view('admin.clientes.lista', compact('clientes'));
     }
 }

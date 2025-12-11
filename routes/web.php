@@ -58,7 +58,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/login', [EmpleadoController::class, 'login']);
     Route::get('/register', [EmpleadoController::class, 'showRegisterForm'])->name('register');
     Route::post('/register', [EmpleadoController::class, 'register']);
-    Route::get('/logout', [EmpleadoController::class, 'logout'])->name('logout');
+    Route::post('/logout', [EmpleadoController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [EmpleadoController::class, 'index'])->name('dashboard');
 
     // CRUD para empleados
@@ -116,6 +116,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Dentro del grupo admin
     Route::post('/admin/productos/ingresar-stock', [ProductoAdminController::class, 'ingresarStock'])
         ->name('productos.ingresar-stock');
+
+
+    // gestion de usuarios
+    Route::get('/empleadoss', [EmpleadoController::class, 'indexEmpleadosList'])
+        ->name('empleados');
+
+    Route::get('/clientes', [EmpleadoController::class, 'indexClientesList'])
+        ->name('clientes');
 });
 
 
