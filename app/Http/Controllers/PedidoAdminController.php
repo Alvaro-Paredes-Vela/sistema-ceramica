@@ -6,9 +6,12 @@ use App\Models\Pedido;
 use App\Models\Inventario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use App\Services\Pago\PagoService;
+use Illuminate\Support\Facades\DB;
 
 class PedidoAdminController extends Controller
 {
+    public function __construct(private PagoService $pagos) {}
     private function verificarAcceso()
     {
         if (!session('empleado_id')) {
@@ -22,7 +25,10 @@ class PedidoAdminController extends Controller
         $this->verificarAcceso();
 
         $pedidos = Pedido::where('estado', 'Pendiente')
-            ->whereNotNull('comprobante_image')
+            ->where(function ($q) {
+                $q->whereNotNull('comprobante_image')
+                    ->orWhereIn('metodo_pago', $this->pagos->codigosCobroManual());
+            })
             ->with(['cliente', 'detalles.producto'])
             ->latest()
             ->get();
@@ -60,19 +66,23 @@ class PedidoAdminController extends Controller
 
         $pedido = Pedido::with('detalles')->findOrFail($id);
 
-        foreach ($pedido->detalles as $detalle) {
-            $inventario = Inventario::firstOrCreate(['id_producto' => $detalle->id_producto]);
-            $inventario->decrement('stock_actual', $detalle->cantidad_cajas);
-            $inventario->increment('total_vendido', $detalle->cantidad_cajas);
-            $inventario->ultima_actualizacion = now();
-            $inventario->save();
+        if ($pedido->estado === 'Aprobado') {
+            return back()->with('error', 'Este pedido ya estaba aprobado.');
         }
 
-        $pedido->update([
-            'estado'           => 'Aprobado',
-            'id_empleado'      => session('empleado_id'),
-            'fecha_aprobacion' => now()
-        ]);
+        $estrategia = $this->pagos->obtener($pedido->metodo_pago);
+
+        if ($estrategia->esAutomatico()) {
+            return back()->with('error', 'Este pedido se paga con pasarela y se aprueba solo cuando el pago se confirma.');
+        }
+
+        if ($estrategia->requiereComprobante() && !$pedido->comprobante_image) {
+            return back()->with('error', 'El cliente aún no subió el comprobante.');
+        }
+
+        if (!$pedido->aprobarPago(session('empleado_id'))) {
+            return back()->with('error', 'Este pedido ya no está pendiente.');
+        }
 
         return back()->with('success', '¡Pedido APROBADO y stock actualizado!');
     }

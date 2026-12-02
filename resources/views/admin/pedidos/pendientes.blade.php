@@ -46,6 +46,7 @@
                             <th class="text-center">CAJAS</th>
                             <th class="text-end">TOTAL</th>
                             <th>FECHA</th>
+                            <th class="text-center">MÉTODO</th>
                             <th class="text-center">COMPROBANTE</th>
                             <th class="text-center">ACCIONES</th>
                         </tr>
@@ -82,10 +83,16 @@
 
                                 <!-- VER COMPROBANTE -->
                                 <td class="text-center">
-                                    <a href="{{ asset('storage/' . $p->comprobante_image) }}" target="_blank"
-                                        class="btn btn-sm btn-info">
-                                        Ver
-                                    </a>
+                                    <span class="badge badge-secondary px-3 py-2">{{ $p->metodo_pago_nombre }}</span>
+                                </td>
+
+                                <td class="text-center">
+                                    @if ($p->comprobante_image)
+                                        <a href="{{ asset('storage/' . $p->comprobante_image) }}" target="_blank"
+                                            class="btn btn-sm btn-info">Ver</a>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
                                 </td>
 
                                 <!-- ACCIONES 100% IGUAL QUE SOAT (Bootstrap 4) -->
@@ -149,7 +156,7 @@
                             </div>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center py-5 text-muted">
+                                <td colspan="9" class="text-center py-5 text-muted">
                                     <h5>No hay pagos pendientes</h5>
                                     <p>Todos los comprobantes están procesados.</p>
                                 </td>

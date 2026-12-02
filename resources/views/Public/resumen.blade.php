@@ -210,8 +210,26 @@
                             <input type="hidden" name="cajas" value="{{ $cajasFinal }}">
                             <input type="hidden" name="total" value="{{ $total }}">
 
+                            <div class="text-start mx-auto my-5" style="max-width: 560px;">
+                                <h4 class="text-warning fw-bold mb-3 text-center">¿Cómo vas a pagar?</h4>
+                                @foreach ($metodos as $m)
+                                    <label for="mp_{{ $m->codigo() }}" class="d-block p-3 mb-3 rounded-4"
+                                        style="border:2px solid rgba(212,175,55,.5); background:rgba(255,255,255,.08); cursor:pointer;">
+                                        <input class="form-check-input me-2" type="radio" name="metodo_pago"
+                                            id="mp_{{ $m->codigo() }}" value="{{ $m->codigo() }}"
+                                            {{ old('metodo_pago', $metodos[0]->codigo()) === $m->codigo() ? 'checked' : '' }}
+                                            required>
+                                        <strong class="text-white fs-5">{{ $m->nombre() }}</strong><br>
+                                        <small class="text-white">{{ $m->descripcion() }}</small>
+                                    </label>
+                                @endforeach
+                                @error('metodo_pago')
+                                    <div class="text-danger">{{ $message }}</div>
+                                @enderror
+                            </div>
+
                             <button type="submit" class="btn btn-confirmar text-white fw-bold">
-                                Confirmar Pedido y Ver QR de Pago
+                                confirmar y generar pedido
                             </button>
                         </form>
 

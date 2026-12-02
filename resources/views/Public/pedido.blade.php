@@ -85,11 +85,14 @@
                         <div class="alert alert-success fs-5">{{ session('success') }}</div>
                     @endif
 
+                    @if (session('error'))
+                        <div class="alert alert-danger fs-5">{{ session('error') }}</div>
+                    @endif
+
                     <h1 class="display-5 text-warning fw-bold mb-5">
                         Revisá tu pedido antes de continuar
                     </h1>
 
-                    <!-- DETALLE COMPLETO PRIMERO -->
                     <div class="text-start mb-5">
 
                         <div class="detalle-item mb-3">
@@ -120,81 +123,29 @@
                         </div>
 
                         <div class="detalle-item mb-3">
+                            <strong>Método de pago:</strong> {{ $estrategia->nombre() }}
+                        </div>
+
+                        <div class="detalle-item mb-3">
                             <strong>Incluye +10% por corte y desperdicio</strong>
                         </div>
 
                     </div>
 
-                    <!-- MONTO FINAL -->
                     <div class="monto mb-4">
                         Bs {{ number_format($pedido->total_pagar) }}
                     </div>
-                    <p class="text-white fs-5 mb-5 fw-medium">Monto total a depositar (ya incluye +10% por desperdicio)
+                    <p class="text-white fs-5 mb-5 fw-medium">Monto total a pagar (ya incluye +10% por desperdicio)
                     </p>
 
-                    <!-- BOTÓN PARA MOSTRAR QR -->
-                    <button type="button" class="btn btn-continuar text-white fw-bold"
-                        onclick="document.getElementById('seccionQR').classList.remove('d-none')">
-                        Confirmar y ver QR de pago
+                    <button type="button" class="btn btn-continuar text-white fw-bold" id="btnVerPago">
+                        Ver cómo pagar ({{ $estrategia->nombre() }})
                     </button>
 
-                    <!-- SECCIÓN QR (OCULTA AL PRINCIPIO) -->
-                    <div id="seccionQR" class="d-none mt-5 p-5 border border-success rounded-4 bg-black bg-opacity-30">
-
-                        <h3 class="text-success mb-4">Datos para el depósito</h3>
-
-                        <img src="{{ asset($pedido->qr_image) }}" class="img-fluid rounded shadow-lg mb-4"
-                            style="max-width: 380px;">
-
-                        <p class="fs-5">Depositá exactamente:</p>
-                        <h2 class="text-success fw-bold">
-                            Bs {{ number_format($pedido->total_pagar) }}
-                        </h2>
-
-                        {{-- SI ESTÁ PENDIENTE O FUE RECHAZADO ANTES → PUEDE VOLVER A PAGAR --}}
-                        @if ($pedido->estado === 'Pendiente' || $pedido->estado === 'Rechazado')
-
-                            <div class="alert alert-warning fs-4 mb-4">
-                                @if ($pedido->estado === 'Rechazado' && $pedido->motivo_rechazo)
-                                    <strong>Tu pago anterior fue rechazado:</strong><br>
-                                    <em class="text-danger">{{ $pedido->motivo_rechazo }}</em>
-                                    <hr>
-                                @endif
-                                Podés volver a depositar y subir un nuevo comprobante
-                            </div>
-
-                            <form action="{{ route('pedido.subir-comprobante', $pedido->id_pedido) }}" method="POST"
-                                enctype="multipart/form-data" class="mt-4">
-                                @csrf
-                                <div class="mb-3">
-                                    <label class="form-label text-warning fs-4 fw-bold">Subí tu nuevo
-                                        comprobante</label>
-                                    <input type="file" name="comprobante" accept="image/*" required
-                                        class="form-control form-control-lg bg-dark text-white border-warning">
-                                </div>
-                                <button type="submit" class="btn btn-success btn-lg px-5 fw-bold">
-                                    Enviar Nuevo Comprobante
-                                </button>
-                            </form>
-
-                            {{-- SI YA SUBIÓ UNO Y ESTÁ PENDIENTE → MENSAJE DE ESPERA --}}
-                        @elseif($pedido->comprobante_image && $pedido->estado === 'Pendiente')
-                            <div class="alert alert-info fs-4 text-center p-5">
-                                Comprobante recibido correctamente<br>
-                                <strong>Esperando aprobación del administrador...</strong>
-                                <div class="spinner-border text-warning mt-3" role="status">
-                                    <span class="visually-hidden">Cargando...</span>
-                                </div>
-                            </div>
-
-                            {{-- SI YA FUE APROBADO --}}
-                        @elseif($pedido->estado === 'Aprobado')
-                            <div class="alert alert-success fs-4 text-center p-5">
-                                ¡PAGO APROBADO!<br>
-                                Tu pedido está en preparación. Te contactaremos pronto.
-                            </div>
-                        @endif
-
+                    {{-- Cada método dibuja aquí sus propias instrucciones (tarjeta, QR, transferencia, efectivo) --}}
+                    <div id="seccionPago"
+                        class="d-none mt-5 p-5 border border-success rounded-4 bg-black bg-opacity-30">
+                        @include($estrategia->vista(), ['pedido' => $pedido])
                     </div>
 
                 </div>
@@ -207,16 +158,18 @@
     </footer>
 
     <script>
-        // Opcional: si querés que al hacer scroll baje directo al QR cuando se muestre
-        document.querySelectorAll('[onclick]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                setTimeout(() => {
-                    document.getElementById('seccionQR').scrollIntoView({
-                        behavior: 'smooth'
-                    });
-                }, 300);
-            });
+        document.getElementById('btnVerPago').addEventListener('click', () => {
+            const seccion = document.getElementById('seccionPago');
+            seccion.classList.remove('d-none');
+            setTimeout(() => seccion.scrollIntoView({
+                behavior: 'smooth'
+            }), 150);
         });
+
+        // Si volvemos con un mensaje (ej. error de la pasarela), mostramos el pago abierto.
+        @if (session('error') || session('success'))
+            document.getElementById('seccionPago').classList.remove('d-none');
+        @endif
     </script>
 
 </body>

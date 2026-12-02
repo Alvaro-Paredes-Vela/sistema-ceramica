@@ -178,7 +178,7 @@
                     </div>
 
                     <a href="{{ route('pedido.ver', $pedido->id_pedido) }}" class="btn btn-reintentar">
-                        Subir nuevo comprobante
+                        {{ $estrategia->requiereComprobante() ? 'Subir nuevo comprobante' : 'Ver detalle del pedido' }}
                     </a>
 
                     <!-- ESTADO PENDIENTE / EN REVISIÓN -->
@@ -186,17 +186,44 @@
                     <div class="spinner-border text-warning mb-4" role="status">
                         <span class="visually-hidden">Cargando...</span>
                     </div>
-                    <h3 class="text-warning fw-bold">Verificando tu pago...</h3>
+                    <h3 class="text-warning fw-bold">
+                        @if ($estrategia->esAutomatico())
+                            Confirmando tu pago con la pasarela...
+                        @elseif ($estrategia->requiereComprobante())
+                            Verificando tu pago...
+                        @else
+                            Esperando tu pago en tienda...
+                        @endif
+                    </h3>
                     <p class="text-white opacity-90 fs-5">
-                        Esto puede tomar hasta 2 minutos.<br>
-                        No cierres esta página.
+                        @if ($estrategia->esAutomatico())
+                            Si ya pagaste, se confirmará en unos instantes.<br>
+                            Si todavía no pagaste, podés hacerlo ahora.
+                        @elseif ($estrategia->requiereComprobante())
+                            Esto puede tomar hasta 2 minutos.<br>
+                            No cierres esta página.
+                        @else
+                            Acercate a la tienda con tu número de pedido.<br>
+                            El personal confirmará tu pago al recibirlo.
+                        @endif
                     </p>
+                    @if ($estrategia->esAutomatico())
+                        <a href="{{ route('pedido.pagar', $pedido->id_pedido) }}" class="btn btn-reintentar mb-3">
+                            Ir a pagar con tarjeta
+                        </a>
+                    @endif
 
                     <div class="mt-4 p-4 bg-black bg-opacity-40 rounded-4">
                         <p class="mb-2"><strong>Pedido:</strong> #{{ $pedido->id_pedido }}</p>
-                        <p class="mb-2"><strong>Monto depositado:</strong> Bs
-                            {{ number_format($pedido->total_pagar) }}</p>
-                        <p class="mb-0 text-success"><strong>Comprobante recibido</strong></p>
+                        <p class="mb-2"><strong>Método:</strong> {{ $estrategia->nombre() }}</p>
+                        <p class="mb-2"><strong>Monto:</strong> Bs {{ number_format($pedido->total_pagar) }}</p>
+                        @if ($estrategia->esAutomatico())
+                            <p class="mb-0 text-warning"><strong>Esperando confirmación de la pasarela</strong></p>
+                        @elseif ($estrategia->requiereComprobante())
+                            <p class="mb-0 text-success"><strong>Comprobante recibido</strong></p>
+                        @else
+                            <p class="mb-0 text-warning"><strong>Pendiente de pago en tienda</strong></p>
+                        @endif
                     </div>
 
                     <div class="mt-4">
@@ -211,7 +238,7 @@
     </div>
 
     <!-- AUTO-REFRESH SOLO SI ESTÁ PENDIENTE -->
-    @if ($pedido->estado === 'Pendiente' && $pedido->comprobante_image)
+    @if ($pedido->estado === 'Pendiente' && ($pedido->comprobante_image || !$estrategia->requiereComprobante()))
         <script>
             let segundos = 15;
             const countdown = document.getElementById('countdown');

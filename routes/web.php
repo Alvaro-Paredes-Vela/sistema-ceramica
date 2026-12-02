@@ -9,6 +9,7 @@ use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\ProductoAdminController;
 use App\Http\Controllers\MaestrosController;
 use App\Http\Controllers\InventarioController;
+use App\Http\Controllers\LibelulaCallbackController;
 
 // Ruta raíz muestra la vista pública para clientes
 Route::get('/', function () {
@@ -138,6 +139,13 @@ Route::post('/pedido/{id}/comprobante', [PedidoController::class, 'subirComproba
     ->name('pedido.subir-comprobante');
 Route::get('/pedido/{id}/espera', [PedidoController::class, 'espera'])
     ->name('pedido.espera');
+
+Route::get('/pedido/{id}/pagar', [PedidoController::class, 'pagar'])
+    ->name('pedido.pagar');
+
+// Aviso de pago de Libélula (URL pública, sin sesión)
+Route::get('/libelula/callback', LibelulaCallbackController::class)
+    ->name('libelula.callback');
 
 // routes/web.php
 Route::get('/pedido/{id_pedido}/factura-pdf', [PedidoController::class, 'facturaPdf'])
