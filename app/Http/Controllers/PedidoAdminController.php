@@ -24,14 +24,26 @@ class PedidoAdminController extends Controller
     {
         $this->verificarAcceso();
 
+        $metodosSinComprobante = array_merge(
+            $this->pagos->codigosCobroManual(),
+            $this->pagos->codigosAutomaticos()
+        );
+
         $pedidos = Pedido::where('estado', 'Pendiente')
-            ->where(function ($q) {
+            ->where(function ($q) use ($metodosSinComprobante) {
                 $q->whereNotNull('comprobante_image')
-                    ->orWhereIn('metodo_pago', $this->pagos->codigosCobroManual());
+                    ->orWhereIn('metodo_pago', $metodosSinComprobante);
             })
             ->with(['cliente', 'detalles.producto'])
             ->latest()
             ->get();
+
+        $pedidos->each(function (Pedido $pedido): void {
+            $pedido->setAttribute(
+                'pago_automatico',
+                $this->pagos->obtener($pedido->metodo_pago)->esAutomatico()
+            );
+        });
 
         return view('admin.pedidos.pendientes', compact('pedidos'));
     }
@@ -73,7 +85,14 @@ class PedidoAdminController extends Controller
         $estrategia = $this->pagos->obtener($pedido->metodo_pago);
 
         if ($estrategia->esAutomatico()) {
-            return back()->with('error', 'Este pedido se paga con pasarela y se aprueba solo cuando el pago se confirma.');
+            $estrategia->verificar($pedido);
+            $pedido->refresh();
+
+            if ($pedido->estado !== 'Aprobado') {
+                return back()->with('error', 'Libélula todavía no confirma el pago. El pedido sigue pendiente y no se descontó stock.');
+            }
+
+            return back()->with('success', 'Pago confirmado por Libélula y pedido aprobado.');
         }
 
         if ($estrategia->requiereComprobante() && !$pedido->comprobante_image) {

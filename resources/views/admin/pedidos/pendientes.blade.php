@@ -98,62 +98,70 @@
                                 <!-- ACCIONES 100% IGUAL QUE SOAT (Bootstrap 4) -->
                                 <td class="text-center">
                                     <div class="btn-group" role="group">
-                                        <!-- APROBAR -->
                                         <form action="{{ route('admin.pedido.aprobar', $p->id_pedido) }}" method="POST"
                                             style="display:inline">
                                             @csrf
-                                            <button type="submit" class="btn btn-sm btn-success"
-                                                onclick="return confirm('¿Aprobar pago y descontar stock?')">
-                                                Aprobar
-                                            </button>
+                                            @if ($p->pago_automatico)
+                                                <button type="submit" class="btn btn-sm btn-primary">
+                                                    Verificar pago
+                                                </button>
+                                            @else
+                                                <button type="submit" class="btn btn-sm btn-success"
+                                                    onclick="return confirm('¿Aprobar pago y descontar stock?')">
+                                                    Aprobar
+                                                </button>
+                                            @endif
                                         </form>
 
-                                        <!-- RECHAZAR - AHORA SÍ ABRE LA VENTANITA PEQUEÑA -->
-                                        <button type="button" class="btn btn-sm btn-danger" data-toggle="modal"
-                                            data-target="#rechazarModal{{ $p->id_pedido }}">
-                                            Rechazar
-                                        </button>
+                                        @unless ($p->pago_automatico)
+                                            <button type="button" class="btn btn-sm btn-danger" data-toggle="modal"
+                                                data-target="#rechazarModal{{ $p->id_pedido }}">
+                                                Rechazar
+                                            </button>
+                                        @endunless
                                     </div>
                                 </td>
                             </tr>
 
-                            <!-- MODAL RECHAZAR - EXACTAMENTE IGUAL QUE EN SOAT -->
-                            <div class="modal fade" id="rechazarModal{{ $p->id_pedido }}" tabindex="-1">
-                                <div class="modal-dialog modal-md">
-                                    <form action="{{ route('admin.pedido.rechazar', $p->id_pedido) }}" method="POST">
-                                        @csrf
-                                        <div class="modal-content border-0 shadow">
-                                            <div class="modal-header bg-danger text-white">
-                                                <h5 class="modal-title">
-                                                    Rechazar Pedido #{{ $p->id_pedido }}
-                                                </h5>
-                                                <button type="button" class="close text-white"
-                                                    data-dismiss="modal">×</button>
-                                            </div>
-                                            <div class="modal-body">
-                                                <p><strong>Cliente:</strong> {{ $p->cliente->nombre }}
-                                                    {{ $p->cliente->paterno }}</p>
-                                                <p><strong>Producto:</strong> {{ $p->detalles[0]->producto->nombre }}</p>
-                                                <p><strong>Total:</strong> Bs {{ number_format($p->total_pagar) }}</p>
+                            @unless ($p->pago_automatico)
+                                <div class="modal fade" id="rechazarModal{{ $p->id_pedido }}" tabindex="-1">
+                                    <div class="modal-dialog modal-md">
+                                        <form action="{{ route('admin.pedido.rechazar', $p->id_pedido) }}" method="POST">
+                                            @csrf
+                                            <div class="modal-content border-0 shadow">
+                                                <div class="modal-header bg-danger text-white">
+                                                    <h5 class="modal-title">
+                                                        Rechazar Pedido #{{ $p->id_pedido }}
+                                                    </h5>
+                                                    <button type="button" class="close text-white"
+                                                        data-dismiss="modal">×</button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p><strong>Cliente:</strong> {{ $p->cliente->nombre }}
+                                                        {{ $p->cliente->paterno }}</p>
+                                                    <p><strong>Producto:</strong>
+                                                        {{ $p->detalles[0]->producto->nombre }}</p>
+                                                    <p><strong>Total:</strong> Bs {{ number_format($p->total_pagar) }}</p>
 
-                                                <div class="form-group mt-3">
-                                                    <label class="font-weight-bold">Motivo del rechazo *</label>
-                                                    <textarea name="motivo_rechazo" class="form-control" rows="4"
-                                                        placeholder="Ej: Monto incorrecto, comprobante ilegible..." required></textarea>
+                                                    <div class="form-group mt-3">
+                                                        <label class="font-weight-bold">Motivo del rechazo *</label>
+                                                        <textarea name="motivo_rechazo" class="form-control" rows="4"
+                                                            placeholder="Ej: Monto incorrecto, comprobante ilegible..." required></textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                                                        Cancelar
+                                                    </button>
+                                                    <button type="submit" class="btn btn-danger">
+                                                        Rechazar Pago
+                                                    </button>
                                                 </div>
                                             </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">
-                                                    Cancelar
-                                                </button>
-                                                <button type="submit" class="btn btn-danger">
-                                                    Rechazar Pago
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </form>
+                                        </form>
+                                    </div>
                                 </div>
-                            </div>
+                            @endunless
                         @empty
                             <tr>
                                 <td colspan="9" class="text-center py-5 text-muted">

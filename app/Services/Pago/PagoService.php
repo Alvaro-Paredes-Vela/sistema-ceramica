@@ -45,6 +45,15 @@ class PagoService
         ));
     }
 
+    /** @return string[] */
+    public function codigosAutomaticos(): array
+    {
+        return array_keys(array_filter(
+            $this->estrategias,
+            fn(PagoStrategy $e) => $e->esAutomatico()
+        ));
+    }
+
     public function obtener(?string $codigo): PagoStrategy
     {
         $codigo = $codigo ?: config('pagos.por_defecto', 'qr');
