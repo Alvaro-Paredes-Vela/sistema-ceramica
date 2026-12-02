@@ -96,11 +96,8 @@ class LibelulaClient
     }
 
     /**
-     * Consulta si el cobro ya fue pagado.
+     * Consulta los pagos confirmados en el rango del pedido.
      * Devuelve null si aún no está pagado, o ['monto_pagado' => ?float, 'factura_url' => ?string].
-     *
-     * OJO: la ruta y el formato de respuesta son SUPOSICIONES; confirmar con Libélula.
-     * Mientras pruebas, mira storage/logs/laravel.log para ver la respuesta real.
      *
      * @throws LibelulaException
      */
