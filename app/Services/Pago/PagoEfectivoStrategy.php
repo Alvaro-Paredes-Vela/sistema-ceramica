@@ -37,7 +37,7 @@ class PagoEfectivoStrategy implements PagoStrategy
     public function verificar(Pedido $pedido): void {}
     public function vista(): string
     {
-        return 'public.pagos.efectivo';
+        return 'Public.pagos.efectivo';
     }
     public function mensajeConfirmacion(): string
     {

@@ -12,7 +12,7 @@ class ClienteController extends Controller
 {
     public function showLoginForm()
     {
-        return view('public.auth.login');
+        return view('Public.Auth.login');
     }
 
     public function login(Request $request)
@@ -39,7 +39,7 @@ class ClienteController extends Controller
 
     public function showRegisterForm()
     {
-        return view('public.auth.register');
+        return view('Public.Auth.register');
     }
 
     public function register(Request $request)
@@ -81,7 +81,7 @@ class ClienteController extends Controller
         }
 
         $cliente = Cliente::find(Session::get('cliente_id'));
-        return view('public.mi-perfil', compact('cliente'));
+        return view('Public.mi-perfil', compact('cliente'));
     }
 
     public function edit()
@@ -91,7 +91,7 @@ class ClienteController extends Controller
         }
 
         $cliente = Cliente::find(Session::get('cliente_id'));
-        return view('public.edit', compact('cliente'));
+        return view('Public.mi-perfil', compact('cliente'));
     }
 
     public function update(Request $request)

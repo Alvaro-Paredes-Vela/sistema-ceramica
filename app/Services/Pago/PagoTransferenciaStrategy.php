@@ -37,7 +37,7 @@ class PagoTransferenciaStrategy implements PagoStrategy
     public function verificar(Pedido $pedido): void {}
     public function vista(): string
     {
-        return 'public.pagos.transferencia';
+        return 'Public.pagos.transferencia';
     }
     public function mensajeConfirmacion(): string
     {

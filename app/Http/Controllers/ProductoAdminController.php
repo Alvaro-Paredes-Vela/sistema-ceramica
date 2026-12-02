@@ -30,7 +30,7 @@ class ProductoAdminController extends Controller
             ->latest()
             ->get();
 
-        return view('admin.productos.index', compact('productos'));
+        return view('admin.Productos.index', compact('productos'));
     }
 
     public function create()
@@ -41,7 +41,7 @@ class ProductoAdminController extends Controller
         $tipos      = TipoCeramica::orderBy('nombre')->get();
         $medidas    = Medida::orderBy('ancho_cm')->get();
 
-        return view('admin.productos.create', compact('categorias', 'tipos', 'medidas'));
+        return view('admin.Productos.create', compact('categorias', 'tipos', 'medidas'));
     }
 
     public function store(Request $request)
@@ -93,7 +93,7 @@ class ProductoAdminController extends Controller
         $tipos = TipoCeramica::all();
         $medidas = Medida::all();
 
-        return view('admin.productos.edit', compact('producto', 'categorias', 'tipos', 'medidas'));
+        return view('admin.Productos.edit', compact('producto', 'categorias', 'tipos', 'medidas'));
     }
 
     public function update(Request $request, $id)

@@ -13,4 +13,4 @@
 <p class="fs-5">Transferí exactamente:</p>
 <h2 class="text-success fw-bold mb-4">Bs {{ number_format($pedido->total_pagar) }}</h2>
 
-@include('public.pagos._comprobante')
+@include('Public.pagos._comprobante')

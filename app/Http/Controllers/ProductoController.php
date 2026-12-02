@@ -16,13 +16,13 @@ class ProductoController extends Controller
             ->where('activo', true)
             ->get(); //->paginate(12);
 
-        return view('public.productos', compact('productos'));
+        return view('Public.productos', compact('productos'));
     }
 
     public function detalle($id)
     {
         $producto = Producto::with('medida')->findOrFail($id);
-        return view('public.detalle', compact('producto'));
+        return view('Public.detalle', compact('producto'));
     }
 
     public function show($id)
@@ -31,13 +31,13 @@ class ProductoController extends Controller
             ->where('activo', 1)
             ->findOrFail($id);
 
-        return view('public.productos.detalle', compact('producto'));
+        return view('Public.detalle', compact('producto'));
     }
 
     // Mostrar la vista de contacto
     public function mostrar()
     {
-        return view('public.contactar'); // <-- crea esta vista con el código que te di antes
+        return view('Public.contactar');
     }
 
     // Procesar el formulario
@@ -92,7 +92,7 @@ class ProductoController extends Controller
             ],
         ]);
 
-        return view('public.blog', compact('posts'));
+        return view('Public.blog', compact('posts'));
     }
 
     // Detalle del artículo (para cuando hagas clic en "Leer más")
@@ -109,6 +109,6 @@ class ProductoController extends Controller
             'created_at' => now()->subDays(7),
         ];
 
-        return view('public.blog-detalle', compact('post'));
+        return view('Public.blog-detalle', compact('post'));
     }
 }

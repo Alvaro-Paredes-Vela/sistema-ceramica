@@ -13,7 +13,7 @@ use App\Http\Controllers\LibelulaCallbackController;
 
 // Ruta raíz muestra la vista pública para clientes
 Route::get('/', function () {
-    return view('public.home');
+    return view('Public.home');
 })->name('home');
 
 // Rutas para clientes (public)

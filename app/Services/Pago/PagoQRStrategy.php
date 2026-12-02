@@ -37,7 +37,7 @@ class PagoQRStrategy implements PagoStrategy
     public function verificar(Pedido $pedido): void {}
     public function vista(): string
     {
-        return 'public.pagos.qr';
+        return 'Public.pagos.qr';
     }
     public function mensajeConfirmacion(): string
     {

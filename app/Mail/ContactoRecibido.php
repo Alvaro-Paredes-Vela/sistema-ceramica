@@ -21,7 +21,7 @@ class ContactoRecibido extends Mailable
     public function build()
     {
         return $this->subject('Nuevo Contacto - Tu Hogar Cerámica')
-            ->view('emails.contacto')
+            ->view('emails.contactar')
             ->with([
                 'nombre'   => $this->data->nombre,
                 'telefono' => $this->data->telefono,

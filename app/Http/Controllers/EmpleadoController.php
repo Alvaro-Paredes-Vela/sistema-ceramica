@@ -15,7 +15,7 @@ class EmpleadoController extends Controller
     // Mostrar formulario de login
     public function showLoginForm()
     {
-        return view('admin.auth.login');
+        return view('admin.Auth.login');
     }
 
     // PROCESAR LOGIN - AQUÍ ESTÁ EL CAMBIO CLAVE
@@ -55,7 +55,7 @@ class EmpleadoController extends Controller
     // Mostrar formulario de registro
     public function showRegisterForm()
     {
-        return view('admin.auth.register');
+        return view('admin.Auth.register');
     }
 
     // Procesar registro (Crear)
@@ -117,7 +117,7 @@ class EmpleadoController extends Controller
         if (!Session::has('empleado_id')) {
             return redirect()->route('admin.login');
         }
-        return view('admin.create');
+        return view('admin.empleados.create');
     }
 
     // Guardar nuevo empleado
@@ -153,7 +153,7 @@ class EmpleadoController extends Controller
             'cargo',
         ]));
 
-        return redirect()->route('admin.index')->with('success', 'Empleado creado correctamente.');
+        return redirect()->route('admin.empleados')->with('success', 'Empleado creado correctamente.');
     }
 
     // Mostrar detalles de un empleado
@@ -163,7 +163,7 @@ class EmpleadoController extends Controller
             return redirect()->route('admin.login');
         }
         $empleado = Empleado::findOrFail($id);
-        return view('admin.show', compact('empleado'));
+        return view('admin.empleados.show', compact('empleado'));
     }
 
     // Mostrar formulario de edición de empleado
@@ -215,7 +215,7 @@ class EmpleadoController extends Controller
 
         $empleado->update($data);
 
-        return redirect()->route('admin.index')->with('success', 'Empleado actualizado correctamente.');
+        return redirect()->route('admin.empleados')->with('success', 'Empleado actualizado correctamente.');
     }
 
     // Eliminar empleado
@@ -226,7 +226,7 @@ class EmpleadoController extends Controller
         }
         $empleado = Empleado::findOrFail($id);
         $empleado->delete();
-        return redirect()->route('admin.index')->with('success', 'Empleado eliminado correctamente.');
+        return redirect()->route('admin.empleados')->with('success', 'Empleado eliminado correctamente.');
     }
 
     // Listar clientes
@@ -235,8 +235,8 @@ class EmpleadoController extends Controller
         if (!Session::has('empleado_id')) {
             return redirect()->route('admin.login');
         }
-        $clientes = Cliente::all();
-        return view('admin.clientes.index', compact('clientes'));
+        $clientes = Cliente::orderBy('nombre')->paginate(15);
+        return view('admin.clientes.lista', compact('clientes'));
     }
 
     // Crear cliente

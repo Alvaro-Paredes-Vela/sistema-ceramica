@@ -41,7 +41,7 @@ class PagoTarjetaStrategy implements PagoStrategy
     }
     public function vista(): string
     {
-        return 'public.pagos.tarjeta';
+        return 'Public.pagos.tarjeta';
     }
     public function mensajeConfirmacion(): string
     {

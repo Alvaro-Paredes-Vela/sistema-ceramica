@@ -19,7 +19,7 @@ class PedidoController extends Controller
     public function calcular($id_producto)
     {
         $producto = Producto::findOrFail($id_producto);
-        return view('public.calcular', compact('producto'));
+        return view('Public.calcular', compact('producto'));
     }
 
     /** Cálculo único (lo usan procesar y confirmar, así el cliente no puede alterar el precio). */
@@ -54,7 +54,7 @@ class PedidoController extends Controller
 
         $metodos = $this->pagos->todas();
 
-        return view('public.resumen', compact(
+        return view('Public.resumen', compact(
             'producto',
             'area',
             'cajasFinal',
@@ -152,7 +152,7 @@ class PedidoController extends Controller
         $pedido = Pedido::with('detalles.producto', 'cliente')->findOrFail($id);
         $estrategia = $this->pagos->obtener($pedido->metodo_pago);
 
-        return view('public.pedido', compact('pedido', 'estrategia'));
+        return view('Public.pedido', compact('pedido', 'estrategia'));
     }
 
     public function subirComprobante(Request $request, $id_pedido)
@@ -190,7 +190,7 @@ class PedidoController extends Controller
         $estrategia->verificar($pedido);
         $pedido->refresh();
 
-        return view('public.pedido-espera', compact('pedido', 'estrategia'));
+        return view('Public.pedido-espera', compact('pedido', 'estrategia'));
     }
 
     public function facturaPdf($id_pedido)
@@ -205,7 +205,7 @@ class PedidoController extends Controller
             abort(403, 'La factura solo está disponible cuando el pago está APROBADO.');
         }
 
-        $pdf = Pdf::loadView('public.factura-pdf', compact('pedido'))
+        $pdf = Pdf::loadView('Public.factura-pdf', compact('pedido'))
             ->setPaper('a4')
             ->setOption('defaultFont', 'DejaVu Sans');
 
