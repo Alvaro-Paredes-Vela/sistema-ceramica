@@ -14,6 +14,5 @@ return [
     // URL pública del aviso de pago. Vacía en local (localhost no es accesible desde Internet).
     'callback_url' => env('LIBELULA_CALLBACK_URL'),
 
-    // SUPOSICIÓN: confirmar con Libélula la ruta exacta de consulta de pagos.
-    'consulta_path' => env('LIBELULA_CONSULTA_PATH', '/rest/deuda/consultar_deudas'),
+    'consulta_path' => env('LIBELULA_CONSULTA_PATH', '/rest/deuda/consultar_pagos'),
 ];

@@ -86,7 +86,12 @@ class PagoTarjetaStrategy implements PagoStrategy
         // Nunca se aprueba si lo pagado es menos que lo que vale el pedido.
         $pedido->loadMissing('detalles');
         $esperado = $this->libelula->montoEsperado($pedido);
-        $pagado = $pago['monto_pagado'] ?? $esperado;
+        if (!isset($pago['monto_pagado']) || !is_numeric($pago['monto_pagado'])) {
+            Log::warning("Libélula: el pago del pedido {$pedido->id_pedido} no incluye un monto válido. No se aprueba.");
+            return;
+        }
+
+        $pagado = (float) $pago['monto_pagado'];
         if ((float) $pagado + 0.01 < $esperado) {
             Log::warning("Libélula: pedido {$pedido->id_pedido} pagado Bs {$pagado}, se esperaban Bs {$esperado}. No se aprueba.");
             return;

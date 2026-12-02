@@ -106,27 +106,48 @@ class LibelulaClient
      */
     public function buscarPago(Pedido $pedido): ?array
     {
-        $respuesta = $this->post(config('libelula.consulta_path'), [
+        $fechaInicial = $pedido->created_at ?? $pedido->fecha_pedido;
+        if (!$fechaInicial) {
+            throw new LibelulaException('No se pudo determinar la fecha inicial para consultar el pago.');
+        }
+
+        $zonaHoraria = 'America/La_Paz';
+        $respuesta = $this->post(config('libelula.consulta_path', '/rest/deuda/consultar_pagos'), [
             'appkey'         => config('libelula.appkey'),
-            'id_transaccion' => $pedido->libelula_id_transaccion,
+            'fecha_inicial'  => $fechaInicial->copy()->timezone($zonaHoraria)->format('Y-m-d H:i:s'),
+            'fecha_final'    => now($zonaHoraria)->format('Y-m-d H:i:s'),
         ]);
 
-        Log::info('Libélula: respuesta de consulta', ['pedido' => $pedido->id_pedido, 'respuesta' => $respuesta]);
+        if (!isset($respuesta['datos']) || !is_array($respuesta['datos'])) {
+            throw new LibelulaException('Libélula devolvió una lista de pagos con formato inesperado.');
+        }
 
-        $pago = $respuesta['pagos'][0] ?? $respuesta['deudas'][0] ?? $respuesta;
+        $pago = null;
+        foreach ($respuesta['datos'] as $dato) {
+            if (
+                is_array($dato)
+                && (string) ($dato['id_transaccion'] ?? '') === (string) $pedido->libelula_id_transaccion
+            ) {
+                $pago = $dato;
+                break;
+            }
+        }
 
-        $estado = strtolower((string) ($pago['estado'] ?? ''));
-        $pagado = filter_var($pago['pagado'] ?? false, FILTER_VALIDATE_BOOLEAN)
-            || in_array($estado, ['pagado', 'paid', 'completado', 'completed'], true);
+        Log::info('Libélula: consulta de pagos completada', [
+            'pedido' => $pedido->id_pedido,
+            'pagos_encontrados' => count($respuesta['datos']),
+            'pago_coincidente' => $pago !== null,
+        ]);
 
-        if (!$pagado) {
+        if (!$pago) {
             return null;
         }
 
         return [
-            'monto_pagado' => isset($pago['monto_pagado']) ? (float) $pago['monto_pagado']
-                : (isset($pago['monto']) ? (float) $pago['monto'] : null),
-            'factura_url'  => $pago['facturas'][0]['url'] ?? null,
+            'monto_pagado' => isset($pago['monto_pagado']) && is_numeric($pago['monto_pagado'])
+                ? (float) $pago['monto_pagado']
+                : null,
+            'factura_url' => $pago['facturas'][0]['url'] ?? null,
         ];
     }
 
